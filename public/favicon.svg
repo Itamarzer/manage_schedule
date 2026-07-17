@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="לוח תיאומים">
+  <rect width="512" height="512" rx="96" fill="#0f766e"/>
+  <path d="M154 112v56M358 112v56M122 190h268M138 146h236c22 0 40 18 40 40v190c0 22-18 40-40 40H138c-22 0-40-18-40-40V186c0-22 18-40 40-40Z" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="148" y="240" width="78" height="58" rx="16" fill="#ffffff"/>
+  <rect x="248" y="240" width="118" height="58" rx="16" fill="#cfeee8"/>
+  <rect x="148" y="326" width="218" height="58" rx="16" fill="#ffffff"/>
+</svg>
+
