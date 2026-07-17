@@ -61,6 +61,10 @@ export function timeInputInIsrael(isoValue: string) {
   return DateTime.fromISO(isoValue, { zone: 'utc' }).setZone(TIME_ZONE).toFormat('HH:mm');
 }
 
+export function numericDateInIsrael(isoValue: string) {
+  return DateTime.fromISO(isoValue, { zone: 'utc' }).setZone(TIME_ZONE).toFormat('dd.MM.yyyy');
+}
+
 export function formatHebrewDate(dateIso: string) {
   return DateTime.fromISO(dateIso, { zone: TIME_ZONE })
     .setLocale('he')
@@ -68,7 +72,7 @@ export function formatHebrewDate(dateIso: string) {
 }
 
 export function formatSlotRange(startsAt: string, endsAt: string) {
-  return `${timeInIsrael(startsAt)}-${timeInIsrael(endsAt)}`;
+  return `${timeInIsrael(startsAt)} - ${timeInIsrael(endsAt)}`;
 }
 
 export function todayInIsrael() {
@@ -88,4 +92,3 @@ export function overlaps(
 
   return leftStartMillis < rightEndMillis && rightStartMillis < leftEndMillis;
 }
-

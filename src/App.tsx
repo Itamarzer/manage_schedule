@@ -10,6 +10,7 @@ import {
   CalendarDays,
   Check,
   Clock,
+  Download,
   Edit3,
   Loader2,
   LogOut,
@@ -30,6 +31,7 @@ import {
   dateInputInIsrael,
   formatHebrewDate,
   formatSlotRange,
+  numericDateInIsrael,
   overlaps,
   slotDateInIsrael,
   timeInputInIsrael,
@@ -83,6 +85,10 @@ function explainDatabaseError(error: { code?: string; message?: string }) {
   }
 
   return 'משהו לא נשמר. נסו שוב בעוד רגע.';
+}
+
+function csvCell(value: string) {
+  return `"${value.replace(/"/g, '""')}"`;
 }
 
 export default function App() {
@@ -327,7 +333,9 @@ export default function App() {
 
     return (
       <div className="calendar-event" title={info.event.title}>
-        <span className="calendar-event__time">{formatSlotRange(slot.starts_at, slot.ends_at)}</span>
+        <bdi className="calendar-event__time" dir="ltr">
+          {formatSlotRange(slot.starts_at, slot.ends_at)}
+        </bdi>
         <span className="calendar-event__label">{category.label}</span>
       </div>
     );
@@ -524,6 +532,32 @@ export default function App() {
     setNotice(null);
   }
 
+  function downloadScheduleSheet() {
+    const sortedSlots = [...slots].sort((first, second) => first.starts_at.localeCompare(second.starts_at));
+    const rows = [
+      ['תאריך', 'התחלה', 'סיום', 'סוג תיאום', 'שם', 'תיאור'],
+      ...sortedSlots.map((slot) => [
+        numericDateInIsrael(slot.starts_at),
+        timeInputInIsrael(slot.starts_at),
+        timeInputInIsrael(slot.ends_at),
+        CATEGORIES[slot.category].label,
+        ownerName(slot),
+        slot.description,
+      ]),
+    ];
+    const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\n')}`;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = `לוח-תיאומים-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
   if (!isSupabaseConfigured) {
     return <ConfigurationMissing />;
   }
@@ -562,6 +596,10 @@ export default function App() {
               עורך ראשי
             </span>
           )}
+          <button className="text-button" type="button" onClick={downloadScheduleSheet}>
+            <Download size={18} />
+            הורדת גיליון
+          </button>
           <button className="icon-button" type="button" onClick={loadSlots} aria-label="רענון">
             <RefreshCw size={18} />
           </button>
@@ -671,6 +709,8 @@ export default function App() {
               <label>
                 תאריך
                 <input
+                  className="numeric-input"
+                  dir="ltr"
                   type="date"
                   value={form.date}
                   onChange={(event) => {
@@ -682,6 +722,8 @@ export default function App() {
               <label>
                 התחלה
                 <input
+                  className="numeric-input"
+                  dir="ltr"
                   type="time"
                   value={form.startTime}
                   onChange={(event) =>
@@ -692,6 +734,8 @@ export default function App() {
               <label>
                 סיום
                 <input
+                  className="numeric-input"
+                  dir="ltr"
                   type="time"
                   value={form.endTime}
                   onChange={(event) =>
@@ -756,7 +800,7 @@ export default function App() {
                       </span>
                       <span className="slot-card__time">
                         <Clock size={15} />
-                        {formatSlotRange(slot.starts_at, slot.ends_at)}
+                        <bdi dir="ltr">{formatSlotRange(slot.starts_at, slot.ends_at)}</bdi>
                       </span>
                     </div>
                     <p className="slot-card__owner">

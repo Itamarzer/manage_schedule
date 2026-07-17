@@ -95,9 +95,9 @@ code {
 }
 
 .app-shell {
-  width: min(1500px, 100%);
+  width: min(1880px, 100%);
   margin: 0 auto;
-  padding: 1.25rem;
+  padding: 1rem;
 }
 
 .topbar,
@@ -306,7 +306,7 @@ code {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(330px, 430px);
+  grid-template-columns: minmax(760px, 1fr) minmax(300px, 360px);
   gap: 1rem;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.58);
@@ -317,6 +317,10 @@ code {
 .day-panel {
   border-radius: 8px;
   padding: 1rem;
+}
+
+.calendar-panel {
+  min-width: 0;
 }
 
 .day-panel {
@@ -361,8 +365,14 @@ code {
 
 .form-grid {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.65rem;
+}
+
+.numeric-input {
+  direction: ltr;
+  text-align: right;
+  unicode-bidi: plaintext;
 }
 
 .form-actions {
@@ -426,6 +436,11 @@ code {
   color: #40524d;
   font-size: 0.9rem;
   font-weight: 800;
+}
+
+.slot-card__time bdi {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 .slot-card__description {
@@ -508,7 +523,7 @@ code {
 
 .fc .fc-toolbar-title {
   color: #10201d;
-  font-size: clamp(1.1rem, 2vw, 1.45rem);
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
   font-weight: 900;
 }
 
@@ -528,6 +543,7 @@ code {
 
 .fc .fc-daygrid-day-number {
   color: #263834;
+  font-size: 1rem;
   font-weight: 850;
   padding: 0.48rem;
 }
@@ -545,11 +561,15 @@ code {
   overflow: hidden;
 }
 
+.fc .fc-daygrid-day-frame {
+  min-height: clamp(6.4rem, 10.5vh, 9.4rem);
+}
+
 .calendar-event {
   display: grid;
   gap: 0.05rem;
   min-width: 0;
-  padding: 0.18rem 0.3rem;
+  padding: 0.24rem 0.36rem;
 }
 
 .calendar-event__time,
@@ -560,12 +580,14 @@ code {
 }
 
 .calendar-event__time {
-  font-size: 0.75rem;
+  direction: ltr;
+  font-size: 0.82rem;
   font-weight: 950;
+  unicode-bidi: isolate;
 }
 
 .calendar-event__label {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 800;
 }
 
@@ -575,7 +597,7 @@ code {
   }
 }
 
-@media (max-width: 1040px) {
+@media (max-width: 1180px) {
   .workspace {
     grid-template-columns: 1fr;
   }
@@ -622,4 +644,3 @@ code {
     justify-content: center;
   }
 }
-
