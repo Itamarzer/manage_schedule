@@ -24,7 +24,7 @@ create trigger profiles_set_updated_at
 before update on public.profiles
 for each row execute function public.set_updated_at();
 
-create or replace function public.is_admin()
+create or replace function public.is_manager_account(user_id uuid)
 returns boolean
 language sql
 stable
@@ -33,10 +33,23 @@ set search_path = public
 as $$
   select exists (
     select 1
-    from public.profiles
-    where id = auth.uid()
-      and role = 'admin'
+    from auth.users
+    where id = user_id
+      and lower(email) = 'itamar.zernitsky@gmail.com'
   );
+$$;
+
+revoke all on function public.is_manager_account(uuid) from public;
+grant execute on function public.is_manager_account(uuid) to authenticated;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.is_manager_account(auth.uid());
 $$;
 
 revoke all on function public.is_admin() from public;
@@ -53,8 +66,10 @@ begin
     raise exception 'profile id cannot be changed';
   end if;
 
-  if new.role is distinct from old.role and not public.is_admin() then
-    raise exception 'only admins can change roles';
+  if public.is_manager_account(new.id) then
+    new.role := 'admin';
+  elsif new.role = 'admin' then
+    raise exception 'only itamar.zernitsky@gmail.com can be manager';
   end if;
 
   return new;
@@ -77,10 +92,14 @@ declare
 begin
   requested_name := nullif(trim(new.raw_user_meta_data->>'display_name'), '');
 
-  insert into public.profiles (id, display_name)
+  insert into public.profiles (id, display_name, role)
   values (
     new.id,
-    coalesce(requested_name, split_part(new.email, '@', 1), 'משתמש חדש')
+    coalesce(requested_name, split_part(new.email, '@', 1), 'משתמש חדש'),
+    case
+      when lower(new.email) = 'itamar.zernitsky@gmail.com' then 'admin'
+      else 'user'
+    end
   )
   on conflict (id) do nothing;
 
@@ -192,4 +211,3 @@ begin
   end if;
 end;
 $$;
-

@@ -8,10 +8,12 @@ import type { EventClickArg, EventContentArg } from '@fullcalendar/core';
 import type { Session } from '@supabase/supabase-js';
 import {
   CalendarDays,
+  ChartNoAxesColumnIncreasing,
   Check,
   Clock,
   Download,
   Edit3,
+  Eye,
   Loader2,
   LogOut,
   Mail,
@@ -69,6 +71,8 @@ const emptyForm = (date = todayInIsrael()): SlotForm => ({
   description: '',
 });
 
+const MANAGER_EMAIL = 'itamar.zernitsky@gmail.com';
+
 function ownerName(slot: ScheduleSlot) {
   return slot.profiles?.display_name || 'משתמש ללא שם';
 }
@@ -91,11 +95,23 @@ function csvCell(value: string) {
   return `"${value.replace(/"/g, '""')}"`;
 }
 
+function slotDurationHours(slot: ScheduleSlot) {
+  return Math.max(0, (new Date(slot.ends_at).getTime() - new Date(slot.starts_at).getTime()) / 3_600_000);
+}
+
+function formatHours(hours: number) {
+  return hours.toLocaleString('he-IL', {
+    maximumFractionDigits: 1,
+    minimumFractionDigits: Number.isInteger(hours) ? 0 : 1,
+  });
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [slots, setSlots] = useState<ScheduleSlot[]>([]);
   const [selectedDate, setSelectedDate] = useState(todayInIsrael());
+  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
   const [form, setForm] = useState<SlotForm>(() => emptyForm());
   const [editingSlotId, setEditingSlotId] = useState<string | null>(null);
@@ -108,7 +124,7 @@ export default function App() {
   const [loginName, setLoginName] = useState('');
   const [sendingLink, setSendingLink] = useState(false);
 
-  const isAdmin = profile?.role === 'admin';
+  const isAdmin = profile?.role === 'admin' || session?.user.email?.toLowerCase() === MANAGER_EMAIL;
 
   const canEditSlot = useCallback(
     (slot: ScheduleSlot) => isAdmin || slot.owner_id === session?.user.id,
@@ -271,6 +287,44 @@ export default function App() {
     [filteredSlots, selectedDate],
   );
 
+  const selectedSlot = useMemo(
+    () => slots.find((slot) => slot.id === selectedSlotId) ?? null,
+    [selectedSlotId, slots],
+  );
+
+  const managerStats = useMemo(() => {
+    const byUser = new Map<string, { name: string; count: number; hours: number }>();
+    let totalHours = 0;
+
+    for (const slot of slots) {
+      const hours = slotDurationHours(slot);
+      const current = byUser.get(slot.owner_id) ?? {
+        name: ownerName(slot),
+        count: 0,
+        hours: 0,
+      };
+
+      current.count += 1;
+      current.hours += hours;
+      totalHours += hours;
+      byUser.set(slot.owner_id, current);
+    }
+
+    const users = [...byUser.entries()]
+      .map(([id, user]) => ({
+        id,
+        ...user,
+        percent: totalHours > 0 ? (user.hours / totalHours) * 100 : 0,
+      }))
+      .sort((first, second) => second.hours - first.hours || first.name.localeCompare(second.name, 'he'));
+
+    return {
+      totalSlots: slots.length,
+      totalHours,
+      users,
+    };
+  }, [slots]);
+
   const calendarEvents = useMemo(
     () =>
       filteredSlots.map((slot) => {
@@ -292,11 +346,13 @@ export default function App() {
 
   function resetForm(date = selectedDate) {
     setEditingSlotId(null);
+    setSelectedSlotId(null);
     setForm(emptyForm(date));
   }
 
   function startEdit(slot: ScheduleSlot) {
     setSelectedDate(dateInputInIsrael(slot.starts_at));
+    setSelectedSlotId(slot.id);
     setEditingSlotId(slot.id);
     setForm({
       category: slot.category,
@@ -317,14 +373,15 @@ export default function App() {
     const slotDate = dateInputInIsrael(slot.starts_at);
 
     setSelectedDate(slotDate);
+    setSelectedSlotId(slot.id);
 
     if (canEditSlot(slot)) {
       startEdit(slot);
       return;
     }
 
-    resetForm(slotDate);
-    setNotice({ type: 'success', message: 'הפריט נבחר לצפייה.' });
+    setEditingSlotId(null);
+    setForm(emptyForm(slotDate));
   }
 
   function renderEventContent(info: EventContentArg) {
@@ -518,6 +575,10 @@ export default function App() {
       resetForm(selectedDate);
     }
 
+    if (selectedSlotId === slot.id) {
+      setSelectedSlotId(null);
+    }
+
     await loadSlots();
   }
 
@@ -662,13 +723,14 @@ export default function App() {
             eventClick={handleEventClick}
             eventContent={renderEventContent}
             events={calendarEvents}
+            expandRows
             fixedWeekCount={false}
             headerToolbar={{
               right: 'prev,next today',
               center: 'title',
               left: '',
             }}
-            height="auto"
+            height="100%"
             initialView="dayGridMonth"
             locale={heLocale}
             plugins={[dayGridPlugin, interactionPlugin]}
@@ -687,6 +749,51 @@ export default function App() {
               חדש
             </button>
           </div>
+
+          {selectedSlot && (
+            <section className="slot-details" aria-label="פרטי התיאום שנבחר">
+              <div className="slot-details__heading">
+                <span>
+                  <Eye size={17} />
+                  פרטי תיאום
+                </span>
+                <button className="icon-button" type="button" onClick={() => setSelectedSlotId(null)}>
+                  <X size={16} />
+                  <span className="sr-only">סגירת פרטים</span>
+                </button>
+              </div>
+              <div className="slot-details__body">
+                <span
+                  className="slot-card__category"
+                  style={{
+                    '--chip-color': CATEGORIES[selectedSlot.category].color,
+                    '--chip-bg': CATEGORIES[selectedSlot.category].softColor,
+                    '--chip-text': CATEGORIES[selectedSlot.category].textColor,
+                  } as CSSProperties}
+                >
+                  {CATEGORIES[selectedSlot.category].label}
+                </span>
+                <p>
+                  <Clock size={15} />
+                  <bdi dir="ltr">{formatSlotRange(selectedSlot.starts_at, selectedSlot.ends_at)}</bdi>
+                  <span>{numericDateInIsrael(selectedSlot.starts_at)}</span>
+                </p>
+                <p>
+                  <UserRound size={15} />
+                  {ownerName(selectedSlot)}
+                </p>
+                <p className="slot-details__description">
+                  {selectedSlot.description || 'אין תיאור לתיאום הזה.'}
+                </p>
+                {canEditSlot(selectedSlot) && (
+                  <button className="text-button text-button--compact" type="button" onClick={() => startEdit(selectedSlot)}>
+                    <Edit3 size={16} />
+                    עריכה
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
 
           <form className="slot-form" onSubmit={saveSlot}>
             <label>
@@ -771,6 +878,51 @@ export default function App() {
               )}
             </div>
           </form>
+
+          {isAdmin && (
+            <section className="manager-panel" aria-label="כלי מנהל">
+              <div className="manager-panel__heading">
+                <span>
+                  <ChartNoAxesColumnIncreasing size={18} />
+                  סטטיסטיקות מנהל
+                </span>
+              </div>
+              <div className="manager-summary">
+                <article>
+                  <strong>{managerStats.totalSlots}</strong>
+                  <span>תיאומים</span>
+                </article>
+                <article>
+                  <strong>{formatHours(managerStats.totalHours)}</strong>
+                  <span>שעות</span>
+                </article>
+                <article>
+                  <strong>{managerStats.users.length}</strong>
+                  <span>משתמשים</span>
+                </article>
+              </div>
+              <div className="user-stats">
+                {managerStats.users.length === 0 ? (
+                  <p className="empty-state">אין עדיין נתונים.</p>
+                ) : (
+                  managerStats.users.map((user) => (
+                    <article className="user-stat" key={user.id}>
+                      <div className="user-stat__top">
+                        <strong>{user.name}</strong>
+                        <span>
+                          {formatHours(user.hours)} שעות · {user.percent.toFixed(0)}%
+                        </span>
+                      </div>
+                      <div className="user-stat__bar" aria-hidden="true">
+                        <span style={{ width: `${Math.max(user.percent, 2)}%` }} />
+                      </div>
+                      <small>{user.count} תיאומים</small>
+                    </article>
+                  ))
+                )}
+              </div>
+            </section>
+          )}
 
           <div className="day-list">
             <div className="day-list__heading">

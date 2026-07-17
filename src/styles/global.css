@@ -23,6 +23,10 @@ html {
   min-height: 100%;
 }
 
+#root {
+  min-height: 100vh;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;
@@ -95,9 +99,12 @@ code {
 }
 
 .app-shell {
-  width: min(1880px, 100%);
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  flex-direction: column;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 0.75rem;
 }
 
 .topbar,
@@ -306,7 +313,9 @@ code {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(760px, 1fr) minmax(300px, 360px);
+  min-height: calc(100vh - 12.5rem);
+  flex: 1;
+  grid-template-columns: minmax(780px, 1fr) minmax(300px, 360px);
   gap: 1rem;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.58);
@@ -320,13 +329,17 @@ code {
 }
 
 .calendar-panel {
+  display: flex;
   min-width: 0;
+  min-height: 100%;
 }
 
 .day-panel {
   display: grid;
+  max-height: calc(100vh - 14.5rem);
   align-content: start;
   gap: 1rem;
+  overflow: auto;
 }
 
 .panel-heading {
@@ -363,6 +376,63 @@ code {
   padding: 1rem 0;
 }
 
+.slot-details,
+.manager-panel {
+  display: grid;
+  gap: 0.75rem;
+  border: 1px solid #dce8e4;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 0.85rem;
+}
+
+.slot-details__heading,
+.manager-panel__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: #10201d;
+  font-weight: 900;
+}
+
+.slot-details__heading span,
+.manager-panel__heading span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.slot-details__body {
+  display: grid;
+  gap: 0.58rem;
+}
+
+.slot-details__body p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: #40524d;
+  font-weight: 800;
+}
+
+.slot-details__body bdi {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.slot-details__description {
+  align-items: flex-start;
+  border-radius: 8px;
+  background: #f4f8f6;
+  color: #263834;
+  font-weight: 700;
+  padding: 0.7rem;
+  white-space: pre-wrap;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -384,6 +454,76 @@ code {
 .day-list {
   display: grid;
   gap: 0.75rem;
+}
+
+.manager-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.manager-summary article {
+  display: grid;
+  gap: 0.15rem;
+  border-radius: 8px;
+  background: #effaf7;
+  padding: 0.65rem;
+}
+
+.manager-summary strong {
+  color: #0f766e;
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+
+.manager-summary span,
+.user-stat small {
+  color: #657670;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.user-stats {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.user-stat {
+  display: grid;
+  gap: 0.38rem;
+}
+
+.user-stat__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+
+.user-stat__top strong {
+  color: #10201d;
+  font-size: 0.92rem;
+}
+
+.user-stat__top span {
+  color: #40524d;
+  font-size: 0.82rem;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.user-stat__bar {
+  height: 0.62rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e7eeee;
+}
+
+.user-stat__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #0f766e, #2f6fed);
 }
 
 .day-list__heading {
@@ -513,6 +653,8 @@ code {
   --fc-button-hover-border-color: #0b5f58;
   --fc-button-active-bg-color: #0b5f58;
   --fc-button-active-border-color: #0b5f58;
+  width: 100%;
+  min-height: 100%;
   color: #10201d;
 }
 
@@ -562,7 +704,7 @@ code {
 }
 
 .fc .fc-daygrid-day-frame {
-  min-height: clamp(6.4rem, 10.5vh, 9.4rem);
+  min-height: clamp(7.25rem, 12vh, 11rem);
 }
 
 .calendar-event {
@@ -604,6 +746,7 @@ code {
 
   .day-panel {
     order: -1;
+    max-height: none;
   }
 }
 
